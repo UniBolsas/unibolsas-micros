@@ -145,9 +145,9 @@ def test_ignora_a_sem_href():
     assert parse_capes_open_editais(html) == []
 
 
-def test_ignora_a_com_href_relativo():
+def test_resolve_href_relativo():
     html = _make_html([{"href": "/capes/relativo", "title": "Relativo"}])
-    assert parse_capes_open_editais(html) == []
+    assert parse_capes_open_editais(html)[0].pdf_url == "https://www.gov.br/capes/relativo"
 
 
 def test_nao_captura_links_de_outras_secoes():

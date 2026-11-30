@@ -3,7 +3,7 @@ name: scrape
 on:
   schedule:
     # Todo dia a cada 6h (UTC). Ajuste se quiser outra frequência.
-    - cron: "0 */6 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch: # permite disparo manual pela aba Actions
 
 permissions:

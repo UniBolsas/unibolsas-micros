@@ -6,6 +6,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from pathlib import Path
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
 
@@ -41,8 +42,11 @@ def _find_row(tag: Tag) -> Tag | None:
     return None
 
 
-def parse_capes_open_editais(html: str) -> list[Edital]:
-    soup = BeautifulSoup(html, "lxml")
+def _listing_container(soup: BeautifulSoup) -> Tag | None:
+    for heading in soup.select("#page-document > h2"):
+        if heading.get_text(strip=True) == "Editais Abertos":
+            listing = heading.find_next_sibling()
+            return listing if listing and listing.name == "ul" else None
 
     header = soup.find(
         lambda tag: tag.name == "h2"
@@ -50,17 +54,21 @@ def parse_capes_open_editais(html: str) -> list[Edital]:
         and "Editais Abertos" in tag.get_text(),
     )
     if header is None:
-        return []
+        return None
 
     header_row = _find_row(header)
     if header_row is None:
-        return []
+        return None
 
     content_row = header_row.find_next_sibling("div", class_="row")
     if content_row is None:
-        return []
+        return None
 
-    richtext = content_row.find("div", class_="cover-richtext-tile")
+    return content_row.find("div", class_="cover-richtext-tile")
+
+
+def parse_capes_open_editais(html: str) -> list[Edital]:
+    richtext = _listing_container(BeautifulSoup(html, "lxml"))
     if richtext is None:
         return []
 
@@ -74,6 +82,8 @@ def parse_capes_open_editais(html: str) -> list[Edital]:
             continue
         href = (a.get("href") or "").strip()
         title = " ".join(a.get_text(" ", strip=True).split()).upper()
+        if href.startswith("/"):
+            href = urljoin(CAPES_URL, href)
         if not href or not title or not href.startswith("http"):
             continue
         edital_id = build_id(href)

@@ -5,6 +5,7 @@ import logging
 import re
 from dataclasses import asdict
 from pathlib import Path
+from urllib.parse import urljoin
 
 from datetime import datetime
 
@@ -34,32 +35,35 @@ def _parse_deadline(inscricao_text: str) -> str | None:
 def parse_cnpq_open_chamadas(html: str) -> list[Edital]:
     soup = BeautifulSoup(html, "lxml")
 
-    ol = soup.find("ol", class_="list-chamadas")
-    if ol is None:
-        return []
-
     captured_at = Edital.now_iso()
     chamadas: list[Edital] = []
     seen_ids: set[str] = set()
 
-    for li in ol.find_all("li", recursive=False):
-        h4 = li.find("h4")
-        if not h4:
+    for item in soup.select("div.item"):
+        heading = item.select_one("h2.headline a")
+        body = item.select_one("[id='parent-fieldname-text']")
+        if not heading or not body:
             continue
-        title = " ".join(h4.get_text(" ", strip=True).split()).upper()
-
-        btn = li.find("a", class_="btn", alt="Chamada")
-        if not btn or not btn.get("href"):
+        title = " ".join(heading.stripped_strings).upper()
+        document = next(
+            (link for link in body.select("a[href]")
+             if link.get_text(" ", strip=True).casefold() == "chamada"),
+            None,
+        )
+        if not document:
             continue
-        pdf_url = btn["href"].strip()
+        pdf_url = urljoin(CNPQ_URL, document["href"])
 
         edital_id = build_id(pdf_url)
         if edital_id in seen_ids:
             continue
         seen_ids.add(edital_id)
 
-        inscricao_div = li.find("div", class_="inscricao")
-        inscricao_text = inscricao_div.get_text(" ", strip=True) if inscricao_div else ""
+        inscricao_text = next(
+            (text for node in body.select("li, p")
+             if (text := node.get_text(" ", strip=True)).casefold().startswith("inscrições")),
+            "",
+        )
 
         chamadas.append(
             Edital(

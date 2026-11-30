@@ -11,19 +11,19 @@ def _make_html(items: list[dict]) -> str:
     lis = ""
     for item in items:
         btn = (
-            f'<a class="btn" alt="Chamada" href="{item["btn_href"]}">Chamada</a>'
+            f'<a href="{item["btn_href"]}">Chamada</a>'
             if item.get("btn_href") else ""
         )
         inscricao = (
-            f'<div class="inscricao"><strong>Inscrições:</strong>'
-            f'<ul class="datas"><li>{item["datas"]}</li></ul></div>'
+            f'<p><strong>Inscrições:</strong>'
+            f'{item["datas"]}</p>'
             if item.get("datas") else ""
         )
-        h4 = f'<h4>{item["title"]}</h4>' if item.get("title") else ""
-        lis += f'<li><div class="content">{h4}{inscricao}</div>'
-        lis += f'<div class="bottom-content">{btn}</div></li>'
+        heading = f'<h2 class="headline"><a>{item["title"]}</a></h2>' if item.get("title") else ""
+        lis += f'<div class="item">{heading}'
+        lis += f'<div id="parent-fieldname-text">{btn}{inscricao}</div></div>'
 
-    return f'<html><body><ol class="list-chamadas">{lis}</ol></body></html>'
+    return f'<html><body>{lis}</body></html>'
 
 
 SAMPLE_HTML = _make_html([
@@ -97,7 +97,7 @@ def test_parse_id_deterministico():
     assert result1[0].id == result2[0].id
 
 
-def test_ignora_item_sem_h4():
+def test_ignora_item_sem_titulo():
     html = _make_html([
         {"btn_href": "http://resultado.cnpq.br/111", "datas": "01/01/2030  a  01/06/2030"},
     ])

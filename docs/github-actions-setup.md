@@ -8,7 +8,7 @@ O workflow está definido em `.github/workflows/scrape.yml`.
 
 ## Como funciona (visão geral)
 
-1. O GitHub Actions roda no horário agendado (`cron: "0 */6 * * *"` = a cada 6h UTC).
+1. O GitHub Actions roda no horário agendado (`cron: "17 */6 * * *"` = a cada 6h UTC).
 2. Ele executa `scripts/trigger_scrape.py`, que acorda o servidor com `GET /health` e faz um único `POST https://SEU-APP.onrender.com/scrape/run` com o header `X-Scrape-Token: <token>`.
 3. Essa chamada:
    - Acorda a app no Render (cold start de ~30s na primeira vez).
@@ -97,7 +97,7 @@ O workflow tem `workflow_dispatch`, então dá para rodar sem esperar o cron.
 A partir daqui o cron roda automaticamente a cada 6h. Você pode mudar o intervalo editando a linha:
 
 ```yaml
-- cron: "0 */6 * * *"
+- cron: "17 */6 * * *"
 ```
 
 Exemplos:
@@ -145,5 +145,4 @@ A ideia do refator é que você **não precisa mexer no workflow** nem nas rotas
 - **`401 invalid or missing token`**: os valores de `SCRAPE_TOKEN` no Render e no GitHub não batem. Gere de novo e reaplique nos dois lados.
 - **`falha ao disparar o scraping: TimeoutError`**: o servidor não respondeu em 60s mesmo após as tentativas de `/health`. Veja os logs do Render antes de disparar de novo.
 - **O workflow parou de rodar sozinho**: o GitHub desativa agendamentos após 60 dias sem atividade no repositório. Religue na aba Actions ou com `gh workflow enable scrape`.
-- **Cron não dispara**: workflows agendados no GitHub Actions são pausados se o repo ficar 60 dias sem atividade. Qualquer push reativa.
 - **Quero ver os logs do scraping**: `GET /scrape/status` mostra status/erro da última run por instituição. Logs detalhados estão no stdout do Render (aba Logs).
